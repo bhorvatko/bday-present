@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Natašin dan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:     #0d0a0e;
+      --gold:   #c9a84c;
+      --cream:  #f5ede0;
+      --rose:   #c47c8a;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font-family: 'Cormorant Garamond', serif;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      /* honour iPhone notch / Dynamic Island / home bar */
+      padding:
+        env(safe-area-inset-top, 0px)
+        env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px)
+        env(safe-area-inset-left, 0px);
+    }
+
+    /* subtle animated background gradient */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 60%, #2a1520 0%, #0d0a0e 70%);
+      z-index: 0;
+    }
+
+    /* ── shared screen wrapper ── */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1.2rem;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+      padding: 2rem;
+      text-align: center;
+    }
+    .screen.active   { pointer-events: auto; }
+    .screen.fade-in  { animation: fadeIn  1.6s ease forwards; }
+    .screen.fade-out { animation: fadeOut 1.4s ease forwards; }
+
+    @keyframes fadeIn  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeOut { from { opacity: 1; transform: translateY(0); }    to { opacity: 0; transform: translateY(-10px); } }
+
+    /* ── date screen ── */
+    #screen-date .date-text {
+      font-family: 'IM Fell English', serif;
+      font-size: clamp(2.4rem, 8vw, 5.5rem);
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      text-shadow: 0 0 40px rgba(201,168,76,.35);
+    }
+
+    /* ── title screen ── */
+    #screen-title .title-main {
+      font-family: 'IM Fell English', serif;
+      font-size: clamp(3rem, 11vw, 7.5rem);
+      font-weight: 400;
+      font-style: italic;
+      color: var(--cream);
+      line-height: 1.1;
+      text-shadow: 0 0 60px rgba(245,237,224,.2);
+    }
+    #screen-title .title-sub {
+      font-size: clamp(0.75rem, 2.5vw, 1.1rem);
+      letter-spacing: clamp(0.15em, 1.5vw, 0.45em);
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: .75;
+    }
+    /* ── message screen ── */
+    #screen-message .message-body {
+      font-size: clamp(1.25rem, 3.5vw, 2rem);
+      font-style: italic;
+      font-weight: 300;
+      line-height: 1.75;
+      max-width: 680px;
+      color: var(--cream);
+    }
+    #screen-message .message-body .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: var(--gold);
+      margin-left: 3px;
+      vertical-align: text-bottom;
+      animation: blink .75s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    #screen-message .message-sig {
+      margin-top: 1.6rem;
+      font-size: clamp(0.8rem, 2vw, 1rem);
+      letter-spacing: 0.05em;
+      color: var(--rose);
+      opacity: 0;
+      transition: opacity 1s ease;
+      max-width: 600px;
+      line-height: 1.8;
+    }
+    #screen-message .message-sig.show { opacity: 1; }
+
+    /* ── itinerary screen ── */
+    #screen-itinerary {
+      align-items: stretch;
+      justify-content: flex-start;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: max(2rem, env(safe-area-inset-top, 2rem));
+      padding-bottom: max(2rem, env(safe-area-inset-bottom, 2rem));
+      padding-left: max(0.75rem, env(safe-area-inset-left, 0.75rem));
+      padding-right: max(0.75rem, env(safe-area-inset-right, 0.75rem));
+    }
+    #screen-itinerary > * {
+      max-width: 640px;
+      width: 100%;
+      align-self: center;
+    }
+    #screen-itinerary .iti-heading {
+      align-self: center;
+      font-family: 'IM Fell English', serif;
+      font-size: clamp(1.6rem, 5vw, 3rem);
+      font-style: italic;
+      color: var(--gold);
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .iti-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1.4rem;
+      opacity: 0;
+      transform: translateX(-18px);
+      transition: opacity .7s ease, transform .7s ease;
+      width: 100%;
+      padding: 0.6rem 0;
+    }
+    .iti-item.show {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .iti-time {
+      flex: 0 0 5.5rem;
+      text-align: right;
+      font-size: clamp(1rem, 2.5vw, 1.15rem);
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      padding-top: .15em;
+      font-weight: 400;
+    }
+    .iti-divider {
+      flex: 0 0 1px;
+      align-self: stretch;
+      background: linear-gradient(to bottom, transparent, var(--rose) 30%, var(--rose) 70%, transparent);
+      opacity: .5;
+    }
+    .iti-desc {
+      flex: 1;
+    }
+    .iti-desc strong {
+      display: block;
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-weight: 400;
+      color: var(--cream);
+      margin-bottom: .2rem;
+    }
+    .iti-desc span {
+      font-size: clamp(0.8rem, 2vw, 0.95rem);
+      font-style: italic;
+      color: var(--rose);
+      opacity: .85;
+    }
+
+    /* ── skip button ── */
+    #btn-skip {
+      position: fixed;
+      bottom: max(1.8rem, env(safe-area-inset-bottom, 1.8rem));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: transparent;
+      border: 1px solid rgba(201,168,76,.35);
+      color: rgba(201,168,76,.55);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      padding: 0.45rem 1.2rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity .6s ease, color .3s, border-color .3s;
+      pointer-events: none;
+    }
+    #btn-skip.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #btn-skip:hover, #btn-skip:focus-visible {
+      color: var(--gold);
+      border-color: var(--gold);
+      outline: none;
+    }
+
+    /* ── decorative rule ── */
+    .rule {
+      display: block;
+      width: 60px;
+      height: 1px;
+      background: var(--gold);
+      opacity: .5;
+      margin: 0.4rem auto 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen 1: Date -->
+  <div id="screen-date" class="screen">
+    <p class="date-text">20.05.2026</p>
+  </div>
+
+  <!-- Screen 2: Title -->
+  <div id="screen-title" class="screen">
+    <p class="title-main">Natašin dan</p>
+    <span class="rule"></span>
+    <p class="title-sub">Dan napravljen samo za tebe</p>
+  </div>
+
+  <!-- Screen 3: Message -->
+  <div id="screen-message" class="screen">
+    <p class="message-body"><span id="typed-text"></span><span class="cursor" id="cursor"></span></p>
+    <p class="message-sig" id="msg-sig">— vole te Iris, Boris, Danijela, Božidar, Mirjana, Željko, Tanja, Marija i Matija ❤</p>
+  </div>
+
+  <button id="btn-skip" aria-label="Preskoči na raspored">preskoči ›</button>
+
+  <!-- Screen 4: Itinerary -->
+  <div id="screen-itinerary" class="screen">
+    <p class="iti-heading">Tvoj dan</p>
+    <div class="iti-item" data-delay="0">
+      <span class="iti-time">09:00</span>
+      <span class="iti-divider"></span>
+      <span class="iti-desc"><strong>Kasno buđenje</strong></span>
+    </div>
+    <div class="iti-item" data-delay="150">
+      <span class="iti-time">10:30</span>
+      <span class="iti-divider"></span>
+      <span class="iti-desc"><strong>Brunch — Mime's Trattoria II</strong></span>
+    </div>
+    <div class="iti-item" data-delay="300">
+      <span class="iti-time">12:00</span>
+      <span class="iti-divider"></span>
+      <span class="iti-desc"><strong>Shopping — Arena Centar</strong></span>
+    </div>
+    <div class="iti-item" data-delay="450">
+      <span class="iti-time">14:30</span>
+      <span class="iti-divider"></span>
+      <span class="iti-desc"><strong>Masaža — Sanook Thai Massage</strong></span>
+    </div>
+    <div class="iti-item" data-delay="600">
+      <span class="iti-time">16:30</span>
+      <span class="iti-divider"></span>
+      <span class="iti-desc"><strong>Rana večera — Chopstix</strong></span>
+    </div>
+    <div class="iti-item" data-delay="750">
+      <span class="iti-time">19:15</span>
+      <span class="iti-divider"></span>
+      <span class="iti-desc"><strong>Kino — Avenue Mall</strong></span>
+    </div>
+    <div class="iti-item" data-delay="900">
+      <span class="iti-time">22:00</span>
+      <span class="iti-divider"></span>
+      <span class="iti-desc"><strong>Dekompresijski koktel — Balkon</strong></span>
+    </div>
+  </div>
+
+  <script>
+    const MESSAGE = "Draga Nataša, ova zadnja godina bila je cijela Irisina — a ti si je dala svim srcem, bez ostatka i bez premišljanja. Sada je red na tebe. 20. svibnja ne trebaš brinuti ni o čemu: stolovi su rezervirani, karte su kupljene, a Iris je u najboljim mogućim rukama. Sve je sređeno do najsitnijeg detalja. Tvoj jedini zadatak tog dana je uživati svaki trenutak koji dolazi. Sretan ti rođendan! 🌹";
+
+    const s = id => document.getElementById(id);
+
+    // track every timer/interval so skip can cancel them all
+    const timers = new Set();
+    let typeInterval = null;
+
+    function later(fn, ms) { const id = setTimeout(fn, ms); timers.add(id); return id; }
+    function cancelAll() {
+      timers.forEach(clearTimeout);
+      timers.clear();
+      if (typeInterval) { clearInterval(typeInterval); typeInterval = null; }
+    }
+
+    function fadeIn(el)  { el.classList.add('active', 'fade-in');  el.classList.remove('fade-out'); }
+    function fadeOut(el) { el.classList.add('fade-out'); el.classList.remove('fade-in'); el.addEventListener('animationend', () => el.classList.remove('active'), { once: true }); }
+    function hideNow(el) { el.classList.remove('active', 'fade-in', 'fade-out'); }
+
+    function typeMessage(text, targetEl, onDone) {
+      let i = 0;
+      typeInterval = setInterval(() => {
+        targetEl.textContent += text[i++];
+        if (i >= text.length) {
+          clearInterval(typeInterval);
+          typeInterval = null;
+          later(onDone, 2000);
+        }
+      }, 38);
+    }
+
+    function showItinerary() {
+      s('btn-skip').classList.remove('visible'); // hide skip once we're on itinerary
+      const el = s('screen-itinerary');
+      fadeIn(el);
+      document.querySelectorAll('.iti-item').forEach(item => {
+        const delay = parseInt(item.dataset.delay || 0) + 600;
+        later(() => item.classList.add('show'), delay);
+      });
+    }
+
+    function skipToItinerary() {
+      cancelAll();
+      ['screen-date', 'screen-title', 'screen-message'].forEach(id => hideNow(s(id)));
+      // ensure all itinerary items are visible immediately
+      document.querySelectorAll('.iti-item').forEach(item => item.classList.add('show'));
+      showItinerary();
+    }
+
+    s('btn-skip').addEventListener('click', skipToItinerary);
+
+    // show skip button after a short delay so it doesn't distract from the opening
+    later(() => s('btn-skip').classList.add('visible'), 2000);
+
+    // ── Sequence ──
+    const D = {
+      dateIn:    500,
+      dateOut:   3200,
+      titleIn:   5200,
+      titleOut:  8200,
+      msgIn:     10200,
+      msgOut:    () => 11000 + MESSAGE.length * 38 + 3200,
+    };
+
+    later(() => fadeIn(s('screen-date')),  D.dateIn);
+    later(() => fadeOut(s('screen-date')), D.dateOut);
+
+    later(() => fadeIn(s('screen-title')),  D.titleIn);
+    later(() => fadeOut(s('screen-title')), D.titleOut);
+
+    later(() => {
+      fadeIn(s('screen-message'));
+      later(() => {
+        typeMessage(MESSAGE, s('typed-text'), () => {
+          s('msg-sig').classList.add('show');
+          later(() => {
+            s('cursor').style.display = 'none';
+            fadeOut(s('screen-message'));
+            later(showItinerary, 1800);
+          }, 3400);
+        });
+      }, 800);
+    }, D.msgIn);
+  </script>
+</body>
+</html>
